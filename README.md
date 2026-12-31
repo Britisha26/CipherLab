@@ -2,6 +2,8 @@
 
 An interactive playground for classic ciphers and how to break them. It is one HTML file with no build step: open `cipher-lab.html` in a browser.
 
+**Try it online: [britisha26.github.io/CipherLab](https://britisha26.github.io/CipherLab/)**
+
 ## Pages
 
 - **Caesar**: a cipher wheel you can turn, plus a codebreaker that ranks all 26 shifts by letter frequency
