@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cipher lab</title>
+<meta name="description" content="An interactive cryptography playground with a navigation panel and a page per cipher: Caesar wheel, rail fence, Vigenère, pigpen, Playfair and a working Enigma machine. Encode and decode messages, see how each step works, break codes automatically, brute-force a four-character lock and crack sealed notes as a game. Near-black chocolate pages with a dark bronze sheen and ivory lettering. Also known as a cipher tool, decoder ring or Enigma simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Jost:wght@400;500;600&display=swap">
+<style>
+/* Near-black chocolate with one brushed, dark bronze sheen. Ivory type, tan hairlines, no gold. */
+:root{--bg:#070302;--bg2:#0a0503;--panel:#1a0e09;--ivory:#efe4dc;--soft:#cdb8ab;--tan:#b3957f;--line:#b3957f3d}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark;scrollbar-color:#3b2117 #070302}
+body{margin:0;background:var(--bg);color:var(--ivory);font:17px/1.6 Jost,"Century Gothic",sans-serif;overflow-x:clip}
+section{padding:clamp(56px,8vw,120px) max(5vw,20px)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:repeating-linear-gradient(90deg,#fff0 0 2px,#ffe9dc04 2px 3px),linear-gradient(112deg,#050201 0%,#0c0604 18%,#1a0e09 35%,#2c1a11 44%,#150a06 54%,#080403 70%,#130a06 86%,#050201 100%)}
+section:nth-of-type(even){background:#03010080}
+section>div{max-width:1080px;margin:auto}
+h1,h2{font:400 clamp(44px,5.4vw,52px)/1.08 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;margin:0 0 16px}
+h2{font-size:clamp(31px,3.6vw,40px)}
+p{margin:0 0 24px;max-width:58ch;color:var(--soft)}
+label,.lab{display:block;margin:0 0 6px;font-size:15px;color:var(--tan)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,7vw,96px);align-items:center}
+textarea,input[type=text],select{width:100%;font:400 17px/1.5 Jost,"Century Gothic",sans-serif;padding:10px 0;border:0;border-bottom:1px solid #b3957f80;border-radius:0;background:none;color:var(--ivory);min-height:46px}
+textarea:hover,input[type=text]:hover,select:hover{border-color:var(--tan)}
+select option{background:var(--panel)}
+textarea{resize:vertical;display:block}
+button{font:400 16px Jost,"Century Gothic",sans-serif;min-height:46px;padding:0 22px;border:1px solid var(--line);border-radius:0;background:none;color:var(--ivory);cursor:pointer}
+button:hover{border-color:var(--ivory)}
+button.go{background:var(--ivory);color:var(--bg);border-color:var(--ivory)}
+button.go:hover{background:#fff}
+button[aria-pressed]{padding:0;margin-right:22px;border:0;border-bottom:1px solid transparent;color:var(--tan)}
+button[aria-pressed=true]{color:var(--ivory);border-color:var(--ivory)}
+:focus-visible{outline:1px solid var(--ivory);outline-offset:4px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}
+input[type=range]{flex:1 1 120px;height:44px;width:100%;margin:0;appearance:none;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--tan)}
+input[type=range]::-moz-range-track{height:1px;background:var(--tan)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;margin-top:-7px;border:0;border-radius:50%;background:var(--ivory)}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--ivory)}
+output{display:block}
+#out,.res{font:400 22px/1.5 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 14;overflow-wrap:anywhere;white-space:pre-wrap}
+#out{min-height:66px;margin-bottom:26px}
+.res{font-size:19px}
+#wheel{width:100%;max-width:480px;display:block;margin:auto}
+#wheel text{font:400 18px "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 11;text-anchor:middle;dominant-baseline:central;user-select:none}
+#inner{cursor:grab;touch-action:none;transition:transform .35s}
+#inner.drag{cursor:grabbing;transition:none}
+#freq{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:clamp(2px,.8vw,10px);margin:36px 0 14px}
+#freq div{text-align:center;font-size:14px;color:var(--tan)}
+#freq i{display:block;position:relative;height:120px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+#freq b{position:absolute;inset:auto 0 0;background:#6b4733}
+#freq u{position:absolute;left:0;right:0;height:1px;background:var(--ivory)}
+#rows{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(13,auto);gap:0 56px;margin-top:32px}
+#rows button{display:grid;grid-template-columns:28px minmax(0,1fr) 64px;gap:12px;align-items:center;text-align:left;padding:0;min-height:44px;border:0;border-bottom:1px solid #b3957f1f;color:var(--tan)}
+#rows button:hover{color:var(--ivory)}
+#rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rows b{font-weight:400}
+#rows i{height:1px;background:#b3957f2e}
+#rows i b{display:block;height:3px;margin-top:-1px;background:#7d5842}
+#rows .win{color:var(--ivory);border-color:var(--ivory);font-weight:500}
+#rows .win i b{background:var(--ivory)}
+#tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;margin:8px 0 48px;padding:1px;background:linear-gradient(112deg,#24140d,#5a3d2e 45%,#1d0f09)}
+#tiles div{text-align:center;padding:22px 4px 20px;background:var(--bg);font:400 clamp(24px,2.8vw,32px)/1.25 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 18;color:var(--tan)}
+#tiles span{display:block;font:400 14px/2 Jost,"Century Gothic",sans-serif;color:var(--tan)}
+#tiles b{display:block;font-weight:400;color:var(--ivory)}
+#vbreak{color:var(--ivory);margin:0}
+#dials{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;padding:1px;background:linear-gradient(112deg,#24140d,#5a3d2e 45%,#1d0f09)}
+#dials b{display:grid;place-items:center;aspect-ratio:3/4;background:var(--bg);font:500 clamp(38px,6vw,64px)/1 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 11;color:var(--ivory)}
+#dials.open b{background:var(--ivory);color:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;margin-top:28px}
+.figs b,#times b{display:block;font:400 clamp(19px,2.2vw,25px)/1.3 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 14}
+.figs span,small{font-size:15px;color:var(--tan)}
+small{display:block}
+#times{margin:10px 0 18px}
+#times div{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line);align-items:baseline;color:var(--soft)}
+#times b{color:var(--ivory)}
+#paper{position:relative;min-height:290px;display:grid;place-items:center;padding:36px 34px 84px;text-align:center;background:var(--ivory);color:#2a160e;font:400 clamp(20px,2.2vw,25px)/1.5 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 11;overflow-wrap:anywhere}
+#paper svg{position:absolute;bottom:22px;left:50%;width:52px;margin-left:-26px;overflow:visible}
+#paper .l,#paper .r{transition:transform .6s}
+#paper.open .l{transform:translate(-9px,0) rotate(-7deg)}#paper.open .r{transform:translate(9px,2px) rotate(8deg)}
+[hidden]{display:none!important}
+body{display:grid;grid-template-columns:216px minmax(0,1fr)}
+header{position:sticky;top:0;height:100vh;overflow-y:auto;padding:40px 16px 32px 32px;border-right:1px solid #b3957f24;background:linear-gradient(170deg,#1c0f09,#0a0503 30%,#050201 75%,#120905)}
+.brand{display:block;font:400 25px/1.2 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 18;color:var(--ivory);text-decoration:none}
+nav span{display:block;margin:30px 0 4px;font-size:14px;color:#9c7f6a}
+nav a{display:flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none}
+nav a:hover{color:#fff}
+nav a[aria-current]{color:var(--ivory);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
+#menu{display:none}
+main{min-height:100vh}
+#next{display:block;padding:34px max(5vw,20px);border-top:1px solid #b3957f24;text-align:right;color:var(--ivory);font:400 21px/1.3 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 14;text-decoration:none}
+#next:hover{background:var(--panel)}
+.list button{display:grid;grid-template-columns:28px minmax(0,1fr) 64px;gap:12px;align-items:center;width:100%;text-align:left;padding:0;border:0;border-bottom:1px solid #b3957f1f;color:var(--tan)}
+.list button:hover{color:var(--ivory)}
+.list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list b{font-weight:400}
+.list i{height:3px}.list i b{display:block;height:3px;background:#7d5842}
+.list .win{color:var(--ivory);border-color:var(--ivory)}.list .win i b{background:var(--ivory)}
+#zig{display:block;width:100%;margin:12px 0 44px}
+#zig text{font:400 19px "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 11;text-anchor:middle;dominant-baseline:central;fill:var(--ivory)}
+#square{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;padding:1px;background:linear-gradient(112deg,#24140d,#5a3d2e 45%,#1d0f09);max-width:400px}
+#square b{display:grid;place-items:center;aspect-ratio:1;background:var(--bg);font:400 clamp(22px,2.6vw,30px)/1 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 11;color:var(--tan)}
+#square .in{background:linear-gradient(135deg,#5a3626,#2a1710);color:var(--ivory)}#square .to{background:var(--ivory);color:var(--bg)}
+#square .in.to{background:linear-gradient(135deg,#522f20 50%,var(--ivory) 50%);color:var(--ivory);text-shadow:0 0 3px #070302,0 0 3px #070302}
+#pairs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 26px}
+#pairs button{min-width:48px;min-height:44px;padding:0 8px}
+#pairs button[aria-pressed]{margin:0;padding:0 8px;border:1px solid var(--line)}
+#pairs button[aria-pressed=true]{border-color:var(--ivory)}
+#glyphs{display:flex;flex-wrap:wrap;gap:20px 16px;min-height:104px;padding:36px 0 14px}
+#glyphs span{width:44px;text-align:center;color:var(--tan);font-size:15px}
+#glyphs .sp{width:22px}
+#glyphs.off em{visibility:hidden}
+em{font-style:normal;display:block;margin-top:6px}
+.pg{display:block;width:100%;fill:none;stroke:var(--ivory);stroke-width:2.5;stroke-linecap:square}
+.pg circle{fill:var(--ivory);stroke:none}
+#gkeys{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:1px;background:none}
+#gkeys button{padding:14px 12px 8px;color:var(--tan);border-color:#b3957f1f}
+#gkeys .pg{width:32px;margin:auto}
+#rotors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:12px}
+#rotors label{font-size:14px}
+
+.win b{font-weight:400}
+#rotors .win{display:grid;grid-template-columns:1fr;margin-top:12px;border:1px solid var(--line);text-align:center}
+#rotors .win button{border:0;min-height:44px;padding:0}
+#rotors .win b{font:400 40px/1.3 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 14}
+#keys{display:grid;gap:8px;justify-content:center;margin-top:48px}
+#keys div{display:flex;gap:clamp(4px,1vw,10px);justify-content:center}
+#keys button{width:clamp(30px,5.4vw,50px);min-height:0;height:clamp(44px,5.4vw,50px);padding:0;border-radius:50%;font-size:17px;color:var(--soft)}
+#keys .lamp{background:var(--ivory);color:var(--bg)}
+#trace{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;padding:1px;background:linear-gradient(112deg,#24140d,#5a3d2e 45%,#1d0f09)}
+#trace div{padding:18px 4px 14px;background:var(--bg2);text-align:center;font-size:14px;color:var(--tan)}
+#trace b{display:block;font:400 28px/1.3 "Bodoni Moda",Didot,"Bodoni MT",Georgia,serif;font-variation-settings:"opsz" 11;color:var(--ivory)}
+@media(max-width:900px){body{display:block}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;height:auto;max-height:100vh;padding:8px max(5vw,20px);border:0;border-bottom:1px solid #b3957f24;z-index:2}.brand{line-height:44px}#menu{display:block;border:0;padding:0}nav{display:none;width:100%;padding-bottom:18px}nav.open{display:block}nav span{margin-top:14px}section:first-child{padding-top:44px}html{scroll-padding-top:70px}}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#freq{gap:2px}#rows{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-template-rows:none}}
+@media(prefers-reduced-motion:reduce){#inner,#paper .l,#paper .r{transition:none}}
+</style></head><body>
+<header><a class="brand" href="#caesar">Cipher lab</a><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" aria-label="Pages">
+ <span>Ciphers</span><a href="#caesar">Caesar</a><a href="#rail-fence">Rail fence</a><a href="#vigenere">Vigenère</a><a href="#pigpen">Pigpen</a><a href="#playfair">Playfair</a><a href="#enigma">Enigma</a>
+ <span>Breaking in</span><a href="#code-lock">Code lock</a>
+ <span>Your turn</span><a href="#sealed-notes">Sealed notes</a>
+</nav></header>
+<main>
+<article data-page="caesar">
+<section><div class="two">
+ <svg id="wheel" viewBox="-200 -200 400 400" role="img" aria-label="Cipher wheel: outer ring is plain text, inner ring is cipher text">
+  <defs><linearGradient id="m1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2b1810"/><stop offset=".3" stop-color="#0b0503"/><stop offset=".52" stop-color="#1f110b"/><stop offset=".75" stop-color="#060302"/><stop offset="1" stop-color="#21130c"/></linearGradient>
+   <linearGradient id="m2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#62402e"/><stop offset=".28" stop-color="#2a1710"/><stop offset=".5" stop-color="#4a2d20"/><stop offset=".74" stop-color="#1a0d08"/><stop offset="1" stop-color="#4d3022"/></linearGradient></defs>
+  <circle r="198" fill="url(#m1)"/><circle r="142" fill="url(#m2)"/>
+  <g fill="none" stroke="#b3957f"><circle r="198" stroke-opacity=".7"/><g id="ticks" stroke-opacity=".6"></g></g>
+  <g id="outer" fill="#efe4dc"></g>
+  <g id="inner"><circle r="142" fill="#0000"/><circle r="142" fill="none" stroke="#b3957f" stroke-opacity=".5"/><g id="inl" fill="#efe4dc"></g></g>
+  <path id="wedge" fill="none" stroke="#efe4dc" stroke-width="1" pointer-events="none"/>
+  <circle r="82" fill="#070302" stroke="#b3957f" stroke-opacity=".5"/>
+  <text id="num" y="-6" fill="#efe4dc" style="font-size:54px;font-variation-settings:'opsz' 40"></text><text y="34" fill="#b3957f" style="font:400 14px Jost,sans-serif">shift</text>
+ </svg>
+ <div>
+  <h1>Caesar cipher</h1>
+  <p>Turn the inner disk. Outer letters are your message, inner letters are the secret.</p>
+  <div class="row" role="group" aria-label="Direction"><button id="enc" aria-pressed="true">Encode</button><button id="dec" aria-pressed="false">Decode</button></div>
+  <label for="msg">Message</label><textarea id="msg" rows="2">Meet me behind the library at noon, and bring the map.</textarea>
+  <div class="row"><button id="less" aria-label="Shift down">&minus;</button><input id="shift" type="range" min="0" max="25" value="3" aria-label="Shift"><button id="more" aria-label="Shift up">+</button></div>
+  <div class="lab">Result</div><output id="out" for="msg shift"></output>
+  <div class="row"><button id="copy">Copy result</button><button id="send" class="go">Try to crack it</button></div>
+ </div>
+</div></section><section id="crack"><div>
+ <h2>There are only 26 keys, so try them all</h2>
+ <p>Each row undoes one shift. The bar scores how closely its letters match everyday English. Pick a row to set the wheel to it.</p>
+ <label for="ctext">Secret text</label><textarea id="ctext" rows="2"></textarea>
+ <div id="freq" role="img" aria-label="Letter frequency chart"></div>
+ <small>Brown bars show how often each letter appears in the secret text. Ivory lines show everyday English, slid along by the best shift. The closer they line up, the better the match.</small>
+ <div id="rows"></div>
+ <p id="note" style="margin:16px 0 0" aria-live="polite"></p>
+</div></section>
+</article>
+<article data-page="rail-fence" hidden>
+<section><div>
+ <h1>Rail fence</h1>
+ <p>No letter is changed, only moved. Write the message in a zigzag, then read it off one rail at a time.</p>
+ <svg id="zig" role="img" aria-label="The message written in a zigzag across the rails"></svg>
+ <div class="two" style="align-items:start">
+  <div><div class="row" style="margin-top:0" role="group" aria-label="Rail fence direction"><button id="renc" aria-pressed="true">Encode</button><button id="rdec" aria-pressed="false">Decode</button></div>
+   <label for="rmsg">Message</label><textarea id="rmsg" rows="3">The train leaves at midnight from the last platform, and the parcel is under the seat.</textarea>
+   <label for="rails" style="margin-top:20px">Rails: <span id="railv"></span></label><input id="rails" type="range" min="2" max="8" value="4"></div>
+  <div><div class="lab">Result</div><output id="rout" class="res" for="rmsg rails"></output></div>
+ </div>
+</div></section>
+<section><div>
+ <h2>Breaking it takes a few guesses</h2>
+ <p>There are few sensible rail counts, so try each one. The bar counts common English letter pairs such as TH and HE. Pick a row to load it.</p>
+ <div id="rrows" class="list"></div>
+</div></section>
+</article>
+<article data-page="vigenere" hidden>
+<section><div>
+ <h1>Vigenère cipher</h1>
+ <p>Caesar with a keyword: every letter gets its own shift, set by a secret word. For centuries people called it unbreakable.</p>
+ <div id="tiles"></div>
+ <div class="two" style="align-items:start">
+  <div><div class="row" style="margin-top:0" role="group" aria-label="Keyword cipher direction"><button id="venc" aria-pressed="true">Encode</button><button id="vdec" aria-pressed="false">Decode</button></div>
+   <label for="vkey">Keyword</label><input id="vkey" type="text" maxlength="20" value="COCOA" autocomplete="off" spellcheck="false" style="margin-bottom:16px">
+   <label for="vmsg">Message</label><textarea id="vmsg" rows="6">The recipe is hidden in the third drawer of the old writing desk. Take the small brass key from the clock, wait until the house is quiet, and never let the baker see you carry it out. If anyone asks, say that you came for the bread.</textarea></div>
+  <div><div class="lab">Result</div><output id="vout" class="res" for="vkey vmsg"></output>
+   <p id="vkeys" style="margin:14px 0 0"></p>
+   <div class="row"><button id="vgo" class="go">Break it without the keyword</button></div>
+   <p id="vbreak" aria-live="polite"></p></div>
+ </div>
+</div></section>
+</article>
+<article data-page="pigpen" hidden>
+<section><div>
+ <h1>Pigpen</h1>
+ <p>Each letter becomes the shape of the pen it sits in. Freemasons used it in the 18th century, and it still turns up on old gravestones.</p>
+ <label for="gmsg">Message</label><textarea id="gmsg" rows="2" maxlength="160">Look under the third stone</textarea>
+ <div id="glyphs" role="img" aria-label="The message in pigpen symbols"></div>
+ <div class="row"><button id="gshow" aria-pressed="true">Show letters</button></div>
+</div></section>
+<section><div>
+ <h2>The whole alphabet</h2>
+ <p>Found a coded message? Tap its symbols here and the letters are typed for you above.</p>
+ <div id="gkeys"></div>
+ <div class="row"><button id="gspace">Space</button><button id="gback">Delete last</button><button id="gclear">Clear</button></div>
+</div></section>
+</article>
+<article data-page="playfair" hidden>
+<section><div>
+ <h1>Playfair</h1>
+ <p>Letters are swapped in pairs using a five by five square. Charles Wheatstone devised it in 1854, and his friend Lord Playfair gave it a name.</p>
+ <div class="two" style="align-items:start">
+  <div><div id="square" aria-label="Key square"></div><p id="prule" aria-live="polite" style="margin:20px 0 0;min-height:82px"></p></div>
+  <div><div class="row" style="margin-top:0" role="group" aria-label="Playfair direction"><button id="penc" aria-pressed="true">Encode</button><button id="pdec" aria-pressed="false">Decode</button></div>
+   <label for="pkey">Keyword</label><input id="pkey" type="text" maxlength="30" value="VELVET" autocomplete="off" spellcheck="false" style="margin-bottom:16px">
+   <label for="pmsg">Message</label><textarea id="pmsg" rows="2">Meet me by the old fountain</textarea>
+   <div class="lab" style="margin-top:24px">Pairs, pick one to see how it moves</div><div id="pairs"></div>
+   <div class="lab">Result</div><output id="pout" class="res" for="pkey pmsg"></output></div>
+ </div>
+ <small style="margin-top:32px">I and J share a square. Double letters are split with an X, and an odd last letter gets an X too.</small>
+</div></section>
+</article>
+<article data-page="enigma" hidden>
+<section><div>
+ <h1>Enigma</h1>
+ <p>The rotor machine Germany relied on in the Second World War. The rotors turn with every key press, so the same letter comes out different each time.</p>
+ <div class="two" style="align-items:start">
+  <div><div id="rotors"><div><label for="w0">Left rotor</label><select id="w0"><option selected>I</option><option>II</option><option>III</option><option>IV</option><option>V</option></select><div class="win"><button id="u0" aria-label="Left rotor back">&minus;</button><b id="q0"></b><button id="d0" aria-label="Left rotor forward">+</button></div></div><div><label for="w1">Middle rotor</label><select id="w1"><option>I</option><option selected>II</option><option>III</option><option>IV</option><option>V</option></select><div class="win"><button id="u1" aria-label="Middle rotor back">&minus;</button><b id="q1"></b><button id="d1" aria-label="Middle rotor forward">+</button></div></div><div><label for="w2">Right rotor</label><select id="w2"><option>I</option><option>II</option><option selected>III</option><option>IV</option><option>V</option></select><div class="win"><button id="u2" aria-label="Right rotor back">&minus;</button><b id="q2"></b><button id="d2" aria-label="Right rotor forward">+</button></div></div></div>
+   <small>Letters show where each rotor starts.</small>
+   <label for="plug" style="margin-top:24px">Plugboard pairs</label><input id="plug" type="text" maxlength="60" value="AV BS CG DL" autocomplete="off" spellcheck="false">
+   <small id="plugn" aria-live="polite" style="margin-top:8px;min-height:24px"></small></div>
+  <div><label for="emsg">Type a message</label><textarea id="emsg" rows="3">Weather clear tonight</textarea>
+   <div class="lab" style="margin-top:24px">Result</div><output id="eout" class="res" for="emsg"></output>
+   <p id="enow" style="margin:14px 0 0"></p>
+   <div class="row"><button id="eback" class="go">Feed the result back in</button><button id="eclr">Clear</button></div></div>
+ </div>
+ <div id="keys" aria-label="Keyboard and lamps"></div>
+</div></section>
+<section><div>
+ <h2>Follow the last letter through</h2>
+ <p>Current runs through the three rotors, bounces off the reflector and comes back by another route.</p>
+ <div id="trace"></div>
+ <p style="margin:36px 0 0">With ten plugboard cables there were about 159 quintillion ways to set it up. Its weak spot: a letter can never become itself, and that helped the codebreakers at Bletchley Park.</p>
+ <small style="margin-top:12px">This is the army Enigma I with reflector B. Ring settings are fixed at A.</small>
+</div></section>
+</article>
+<article data-page="code-lock" hidden>
+<section><div>
+ <h1>Code lock</h1>
+ <p>Four nested loops, in the same order as the Python scripts: digits, then letters, then punctuation.</p>
+ <div class="two">
+  <div><div id="dials" aria-hidden="true"><b>0</b><b>0</b><b>0</b><b>0</b></div>
+   <div class="figs"><div><b id="tries">0</b><span>guesses</span></div><div><b id="took">0 ms</b><span>elapsed</span></div><div><b id="rate">0</b><span>guesses a second</span></div></div></div>
+  <div>
+   <label for="pin">Secret code, four characters</label><input id="pin" type="text" maxlength="4" value="7294" autocomplete="off" spellcheck="false">
+   <div class="row"><div style="flex:1 1 170px"><label for="set">Characters to try</label><select id="set"><option value="0">Digits only (10)</option><option value="1">Full keyboard (94)</option></select></div>
+   <div style="flex:1 1 170px"><label for="speed">Speed</label><select id="speed"><option value="2000">Slow enough to watch</option><option value="0">Full speed</option></select></div></div>
+   <div class="row"><button id="run" class="go">Break it open</button></div>
+   <p id="stat" aria-live="polite" style="margin:0">Make one up. Everything stays in this page.</p>
+  </div>
+ </div>
+</div></section><section><div class="two" style="align-items:start">
+ <div><h2>Length beats everything</h2>
+  <p>Every extra character multiplies the work by the size of the character set.</p>
+  <label for="len">Length: <span id="lenv"></span> characters</label><input id="len" type="range" min="1" max="16" value="8">
+  <label for="set2">Character set</label><select id="set2"><option value="10">Digits (10)</option><option value="26">Lowercase letters (26)</option><option value="62">Letters and digits (62)</option><option value="94" selected>All keyboard characters (94)</option></select></div>
+ <div><div class="lab">Longest time to try every combination</div><div id="times"></div>
+  <small>Speeds are round numbers for comparison. Assumes a random code; common passwords fall far sooner.</small></div>
+</div></section>
+</article>
+<article data-page="sealed-notes" hidden>
+<section><div class="two">
+ <div id="paper"><span id="ctxt"></span>
+  <svg viewBox="-60 -60 120 120" aria-hidden="true"><defs><g id="seal"><circle r="52" fill="#401812"/><circle r="43" fill="none" stroke="#efe4dc" stroke-opacity=".45"/><g fill="none" stroke="#efe4dc" stroke-width="2.5"><circle cy="-10" r="9"/><path d="M0-1V22M0 14H8"/></g></g>
+   <clipPath id="cl"><path d="M-60-60H4L-5-22L6-4L-6 18L3 60H-60Z"/></clipPath><clipPath id="cr"><path d="M60-60H4L-5-22L6-4L-6 18L3 60H60Z"/></clipPath></defs>
+   <g class="l"><use href="#seal" clip-path="url(#cl)"/></g><g class="r"><use href="#seal" clip-path="url(#cr)"/></g></svg></div>
+ <div>
+  <h1>Sealed notes</h1>
+  <p>Each note is hidden with a Caesar shift. Work it out and break the seal. Fewer tries is better.</p>
+  <label for="cs">Your shift: <span id="csv"></span></label>
+  <div class="row" style="margin-top:0"><button id="cless" aria-label="Lower your shift">&minus;</button><input id="cs" type="range" min="1" max="25" value="13"><button id="cmore" aria-label="Raise your shift">+</button></div>
+  <div class="row"><button id="ctry" class="go">Try this shift</button><button id="chint">Hint</button><button id="cnext">Another note</button></div>
+  <p id="cstat" aria-live="polite" style="min-height:53px"></p>
+  <div class="figs" style="justify-content:start;gap:48px"><div><b id="ctries">0</b><span>tries on this note</span></div><div><b id="cwon">0</b><span>notes opened</span></div></div>
+ </div>
+</div></section>
+</article>
+<a id="next"></a>
+</main>
+
+<script>{
+const $=i=>document.getElementById(i),A='ABCDEFGHIJKLMNOPQRSTUVWXYZ',step=360/26,mod=n=>(n%26+26)%26;
+const caesar=(s,r)=>s.replace(/[A-Za-z]/g,c=>{const b=c<'a'?65:97;return String.fromCharCode(mod(c.charCodeAt(0)-b+r)+b)});
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// wheel
+const ring=r=>[...A].map((c,i)=>`<g transform="rotate(${i*step})"><text y="${-r}">${c}</text></g>`).join('');
+$('ticks').innerHTML=[...A].map((_,i)=>`<path d="M0-198V-191" transform="rotate(${(i+.5)*step})"/>`).join('');$('outer').innerHTML=ring(167);$('inl').innerHTML=ring(112);
+const pt=(r,a)=>{a*=Math.PI/180;return (r*Math.sin(a)).toFixed(1)+' '+(-r*Math.cos(a)).toFixed(1)};
+$('wedge').setAttribute('d',`M${pt(190,-6.4)}A190 190 0 0 1 ${pt(190,6.4)}L${pt(88,6.4)}A88 88 0 0 0 ${pt(88,-6.4)}Z`);
+let shift=3,turn=0,decode=false;
+function draw(){
+ const goal=-shift*step;turn+=((goal-turn+180)%360+360)%360-180;
+ $('inner').style.transform=`rotate(${turn}deg)`;
+ $('num').textContent=shift;$('shift').value=shift;
+ const s=$('msg').value;$('out').textContent=caesar(s,decode?-shift:shift);
+ const last=(s.slice(0,$('msg').selectionStart||s.length).match(/[a-z]/gi)||['A']).pop().toUpperCase();
+ $('wedge').setAttribute('transform',`rotate(${mod(A.indexOf(last)-(decode?shift:0))*step})`);
+ $('enc').setAttribute('aria-pressed',!decode);$('dec').setAttribute('aria-pressed',decode);
+}
+const setShift=n=>{shift=mod(n);draw()};
+$('msg').oninput=draw;$('shift').oninput=e=>setShift(+e.target.value);
+$('less').onclick=()=>setShift(shift-1);$('more').onclick=()=>setShift(shift+1);
+$('enc').onclick=()=>{decode=false;draw()};$('dec').onclick=()=>{decode=true;draw()};
+$('copy').onclick=async()=>{let t='Copied';try{await navigator.clipboard.writeText($('out').textContent)}catch{t='Select the text to copy'}$('copy').textContent=t;setTimeout(()=>$('copy').textContent='Copy result',1500)};
+let grab=null;const ang=e=>{const b=$('wheel').getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)*180/Math.PI};
+$('inner').onpointerdown=e=>{grab={a:ang(e),t:turn};$('inner').setPointerCapture(e.pointerId);$('inner').classList.add('drag')};
+$('inner').onpointermove=e=>{if(!grab)return;const n=ang(e);grab.t+=((n-grab.a+540)%360+360)%360-180;grab.a=n;const s=mod(Math.round(-grab.t/step));if(s!==shift)setShift(s);turn=grab.t;$('inner').style.transform=`rotate(${turn}deg)`};
+$('inner').onpointerup=$('inner').onpointercancel=()=>{if(grab){grab=null;$('inner').classList.remove('drag');draw()}};
+// cracker
+const F=[8.17,1.49,2.78,4.25,12.7,2.23,2.02,6.09,6.97,.15,.77,4.03,2.41,6.75,7.51,1.93,.1,5.99,6.33,9.06,2.76,.98,2.36,.15,1.97,.07].map(x=>Math.log(x/100));
+function crack(){
+ const t=$('ctext').value,n=(t.match(/[a-z]/gi)||[]).length;
+ const all=[...A].map((_,k)=>{const p=caesar(t,-k);let s=0;for(const c of p.toUpperCase()){const i=A.indexOf(c);if(i>=0)s+=F[i]}return{k,p,s}});
+ const hi=Math.max(...all.map(x=>x.s)),lo=Math.min(...all.map(x=>x.s)),best=n?all.find(x=>x.s===hi).k:-1;
+ $('rows').innerHTML=all.map(x=>`<button data-k="${x.k}" class="${x.k===best?'win':''}"><b>${x.k}</b><span></span><i><b style="width:${n&&hi>lo?(x.s-lo)/(hi-lo)*100:0}%"></b></i></button>`).join('');
+ [...$('rows').children].forEach((b,i)=>b.children[1].textContent=all[i].p);
+ $('note').textContent=!n?'Type or paste some secret text above.':`Best match: shift ${best}.`+(n<20?' That is a short message, so letter counts can be fooled. Check the other rows by eye.':'');
+ freq(t,n,Math.max(best,0));
+}
+$('ctext').oninput=crack;
+$('rows').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('msg').value=$('ctext').value;decode=true;setShift(+b.dataset.k);$('wheel').scrollIntoView({behavior:calm?'auto':'smooth',block:'center'})};
+$('send').onclick=()=>{$('ctext').value=$('out').textContent;crack();$('crack').scrollIntoView({behavior:calm?'auto':'smooth'})};
+function freq(t,n,k){
+ const c=Array(26).fill(0);for(const x of t.toUpperCase()){const i=A.indexOf(x);if(i>=0)c[i]++}
+ const f=c.map(x=>n?x/n:0),e=c.map((_,i)=>Math.exp(F[mod(i-k)])),m=Math.max(...f,...e);
+ $('freq').innerHTML=f.map((x,i)=>`<div title="${A[i]}: ${(x*100).toFixed(1)}%"><i><b style="height:${x/m*100}%"></b>${n?`<u style="bottom:${e[i]/m*100}%"></u>`:''}</i>${A[i]}</div>`).join('');
+}
+// keyword (Vigenere) cipher
+let vback=false;
+const keyOf=s=>[...s.toUpperCase()].map(c=>A.indexOf(c)).filter(i=>i>=0);
+const vig=(s,k,sign)=>{let i=0;return s.replace(/[A-Za-z]/g,c=>caesar(c,sign*k[i++%k.length]))};
+function vdraw(){
+ const k=keyOf($('vkey').value),t=$('vmsg').value,l=(t.match(/[a-z]/gi)||[]).slice(0,8);
+ $('venc').setAttribute('aria-pressed',!vback);$('vdec').setAttribute('aria-pressed',vback);$('vbreak').textContent='';
+ $('vout').textContent=k.length?vig(t,k,vback?-1:1):t;
+ $('tiles').innerHTML=l.map((c,i)=>{const q=k.length?k[i%k.length]:0;return `<div>${c.toUpperCase()}<span>${vback?'−':'+'} ${A[q]} (${q})</span><b>${caesar(c.toUpperCase(),vback?-q:q)}</b></div>`}).join('');
+ $('vkeys').textContent=k.length?`A ${k.length}-letter keyword has ${big(26**k.length)} possibilities, not 26.`:'Type a keyword using the letters A to Z.';
+}
+// try each keyword length, solve every column as its own Caesar cipher, and charge for longer keys
+function solve(t){
+ const x=keyOf(t);let top=null;
+ for(let L=1;L<=Math.min(12,Math.floor(x.length/8));L++){let sum=-3.5*L;const key=[];
+  for(let j=0;j<L;j++){let bs=-Infinity,bk=0;for(let k=0;k<26;k++){let q=0;for(let i=j;i<x.length;i+=L)q+=F[mod(x[i]-k)];if(q>bs){bs=q;bk=k}}sum+=bs;key.push(bk)}
+  if(!top||sum>top.sum)top={sum,key}}
+ return top&&{key:top.key,per:x.length/top.key.length};
+}
+$('vmsg').oninput=$('vkey').oninput=vdraw;
+$('venc').onclick=()=>{vback=false;vdraw()};$('vdec').onclick=()=>{vback=true;vdraw()};
+$('vgo').onclick=()=>{const c=vback?$('vmsg').value:$('vout').textContent,r=solve(c);
+ if(!r){$('vbreak').textContent='Too short to break. Letter counting needs more text to work with.';return}
+ const p=vig(c,r.key,-1);
+ $('vbreak').textContent=`Best guess at the keyword: ${r.key.map(i=>A[i]).join('')}. It reads “${p.length>90?p.slice(0,90).trim()+'…':p}”`+(r.per<20?' There is not much text per keyword letter, so this may be wrong.':'')};
+// sealed notes
+const NOTES=['Caesar is said to have shifted his letters by three.','The most common letter in English is the letter E.','A long password beats a clever short one every time.','Never use the same password in two different places.','The best secrets are the ones nobody knows exist.','Meet me at the chocolate shop when the bell rings seven.','Count the letters and the message will tell on itself.','The safe is behind the painting of the sleeping fox.'];
+let note=-1,ckey=0,tries=0,won=0,done=false,secret='';
+function newNote(){let n;do n=Math.floor(Math.random()*NOTES.length);while(n===note);note=n;ckey=1+Math.floor(Math.random()*25);tries=0;done=false;
+ secret=caesar(NOTES[n],ckey);$('ctxt').textContent=secret;$('paper').className='';$('cstat').textContent='The seal is intact.';cdraw()}
+function cdraw(){$('csv').textContent=$('cs').value;$('ctries').textContent=tries;$('cwon').textContent=won;$('ctry').disabled=done;$('ctry').style.opacity=done?.45:1}
+const cset=d=>{$('cs').value=+$('cs').value+d;cdraw()};
+$('cs').oninput=cdraw;$('cless').onclick=()=>cset(-1);$('cmore').onclick=()=>cset(1);$('cnext').onclick=newNote;
+$('ctry').onclick=()=>{if(done)return;tries++;const g=+$('cs').value;$('ctxt').textContent=caesar(secret,-g);
+ if(g===ckey){done=true;won++;$('paper').className='open';$('cstat').textContent=tries===1?'Opened on the first try. Superb.':`Opened in ${tries} tries.`}
+ else $('cstat').textContent=`Shift ${g} gives nonsense. The seal holds.`;cdraw()};
+$('chint').onclick=()=>{const c={};for(const i of keyOf(secret))c[i]=(c[i]||0)+1;const m=Math.max(...Object.values(c)),l=Object.keys(c).filter(i=>c[i]===m).map(i=>A[i]);
+ $('ctxt').textContent=done?$('ctxt').textContent:secret;$('cstat').textContent=`Most common in the sealed note: ${l.join(' and ')}. In English that is usually E, then T. Count the steps from E.`};
+// lock: same order as digits + ascii_letters + punctuation
+const D='0123456789',L='abcdefghijklmnopqrstuvwxyz',ALL=D+L+A+'!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~';
+let raf=0;const fmt=n=>Math.round(n).toLocaleString('en-US');
+const stop=()=>{cancelAnimationFrame(raf);raf=0;$('run').textContent='Break it open'};
+$('pin').oninput=$('set').onchange=$('speed').onchange=()=>{if(raf){stop();$('stat').textContent='Stopped.'}};
+$('run').onclick=()=>{
+ if(raf){stop();$('stat').textContent='Stopped.';return}
+ const S=$('set').value==='1'?ALL:D,pin=$('pin').value,N=S.length,total=N**4,lim=+$('speed').value;
+ if(pin.length!==4){$('stat').textContent='The code needs exactly four characters.';return}
+ if([...pin].some(c=>!S.includes(c))){$('stat').textContent=S===D?'That code has more than digits in it. Switch to the full keyboard.':'Use plain keyboard characters, without spaces or accents.';return}
+ const [w,x,y,z]=[...pin].map(c=>S.indexOf(c));let a=0,b=0,c=0,d=0,n=0,found=false;const t0=performance.now();
+ $('dials').className='';$('run').textContent='Stop';$('stat').textContent=`Searching ${fmt(total)} combinations.`;
+ const tick=()=>{
+  const s=performance.now(),cap=lim?Math.max(1,Math.floor((s-t0)/1000*lim)):Infinity;
+  while(!found&&n<cap){
+   for(let q=0;q<20000&&n<cap;q++){n++;if(a===w&&b===x&&c===y&&d===z){found=true;break}
+    if(++d===N){d=0;if(++c===N){c=0;if(++b===N){b=0;a++}}}}
+   if(performance.now()-s>12)break}
+  const ms=performance.now()-t0;[a,b,c,d].forEach((v,i)=>$('dials').children[i].textContent=S[v]);
+  $('tries').textContent=fmt(n);$('took').textContent=ms<1?'under 1 ms':ms<1000?Math.round(ms)+' ms':(ms/1000).toFixed(1)+' s';
+  $('rate').textContent=ms<1?'too fast':fmt(n/ms*1000);
+  if(found){stop();$('dials').className='open';$('stat').textContent=`Open. Found on guess ${fmt(n)} of ${fmt(total)}.`}else raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick)};
+// length
+const R=[['Login page, 10 guesses a second',10],['One computer, 10 million a second',1e7],['GPU rig, 100 billion a second',1e11]];
+const U=[['year',31557600],['day',86400],['hour',3600],['minute',60],['second',1]];
+const big=n=>n<1e6?fmt(n):n<1e15?new Intl.NumberFormat('en-US',{notation:'compact',compactDisplay:'long',maximumFractionDigits:1}).format(n):'10^'+Math.floor(Math.log10(n));
+const span=s=>{if(s<1)return'under a second';const[u,k]=U.find(u=>s>=u[1]),v=s/k,t=v<10?String(+v.toFixed(1)):big(v);return t.startsWith('10^')?`over ${t} ${u}s`:`${t} ${u}${t==='1'?'':'s'}`};
+function times(){const l=+$('len').value;$('lenv').textContent=l;const t=(+$('set2').value)**l;$('times').innerHTML=R.map(r=>`<div><span>${r[0]}</span><b>${span(t/r[1])}</b></div>`).join('')}
+$('len').oninput=$('set2').onchange=times;
+draw();$('ctext').value=caesar('The treasure is buried under the old oak tree by the river.',11);crack();times();vdraw();newNote();
+// rail fence
+const clean=t=>t.toUpperCase().replace(/[^A-Z]/g,'');
+const order=(n,r)=>{const p=2*(r-1),row=i=>{const m=i%p;return m<r?m:p-m};return [...Array(n).keys()].sort((a,b)=>row(a)-row(b)||a-b)};
+const railEnc=(t,r)=>order(t.length,r).map(i=>t[i]).join('');
+const railDec=(t,r)=>{const o=[];order(t.length,r).forEach((i,j)=>o[i]=t[j]);return o.join('')};
+const PAIRS='TH HE IN ER AN RE ON AT EN ND TI ES OR TE OF ED IS IT AL AR ST TO NT'.split(' ');
+let rback=false;
+function zig(){
+ const w=$('zig').clientWidth;if(!w)return;
+ const r=+$('rails').value,t=rback?railDec(clean($('rmsg').value),r):clean($('rmsg').value),n=Math.min(t.length,Math.floor(w/25)),h=r*36+12,p=2*(r-1),x=i=>14+i*25,y=i=>{const m=i%p;return 24+(m<r?m:p-m)*36};
+ $('zig').setAttribute('viewBox',`0 0 ${w} ${h}`);$('zig').style.height=h+'px';let g='';
+ for(let k=0;k<r;k++)g+=`<path d="M0 ${24+k*36}H${w}" stroke="#b3957f" stroke-opacity=".22"/>`;
+ for(let i=0;i<n;i++){if(i){const dx=x(i)-x(i-1),dy=y(i)-y(i-1),d=Math.hypot(dx,dy),a=13/d;g+=`<path d="M${x(i-1)+dx*a} ${y(i-1)+dy*a}L${x(i)-dx*a} ${y(i)-dy*a}" stroke="#7d5842"/>`}g+=`<text x="${x(i)}" y="${y(i)}">${t[i]}</text>`}
+ $('zig').innerHTML=g}
+function rdraw(){
+ const t=clean($('rmsg').value),r=+$('rails').value,c=rback?t:railEnc(t,r);
+ $('railv').textContent=r;$('renc').setAttribute('aria-pressed',!rback);$('rdec').setAttribute('aria-pressed',rback);
+ $('rout').textContent=rback?railDec(t,r):c;zig();
+ const all=[2,3,4,5,6,7,8].map(k=>{const p=railDec(c,k);let q=0;for(let i=0;i<p.length;i++){if(PAIRS.includes(p.slice(i,i+2)))q++;if(p.slice(i,i+3)==='THE')q+=3}return{k,p,q}}),m=Math.max(...all.map(x=>x.q));
+ $('rrows').innerHTML=all.map(x=>`<button data-k="${x.k}" class="${m&&x.q===m?'win':''}"><b>${x.k}</b><span>${x.p}</span><i><b style="width:${m?x.q/m*100:0}%"></b></i></button>`).join('');
+ $('rrows').dataset.c=c}
+$('rmsg').oninput=$('rails').oninput=rdraw;
+$('renc').onclick=()=>{rback=false;rdraw()};$('rdec').onclick=()=>{rback=true;rdraw()};
+$('rrows').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('rmsg').value=$('rrows').dataset.c;rback=true;$('rails').value=b.dataset.k;rdraw();scrollTo({top:0,behavior:calm?'auto':'smooth'})};
+const zro=new ResizeObserver(zig);zro.observe($('zig').parentElement);
+// playfair
+let pback=false,pick=0;
+const sq=k=>[...new Set(clean(k+A).replace(/J/g,'I'))].join('');
+function split(t,back){t=clean(t).replace(/J/g,'I');const o=[];for(let i=0;i<t.length;){const a=t[i];let b=t[i+1];if(!back&&a===b){b=a==='X'?'Q':'X';i++}else i+=2;o.push(a+(b||(a==='X'?'Q':'X')))}return o}
+function swap(S,[a,b],d){const i=S.indexOf(a),j=S.indexOf(b),r=i/5|0,c=i%5,R=j/5|0,C=j%5,m=n=>(n+5)%5;
+ return r===R?[S[r*5+m(c+d)]+S[R*5+m(C+d)],'row']:c===C?[S[m(r+d)*5+c]+S[m(R+d)*5+C],'col']:[S[r*5+C]+S[R*5+c],'box']}
+function pdraw(){
+ const S=sq($('pkey').value),ps=split($('pmsg').value,pback),d=pback?-1:1,o=ps.map(p=>swap(S,p,d));pick=Math.max(0,Math.min(pick,ps.length-1));
+ $('penc').setAttribute('aria-pressed',!pback);$('pdec').setAttribute('aria-pressed',pback);
+ $('pout').textContent=o.map(x=>x[0]).join(' ');
+ $('pairs').innerHTML=ps.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===pick}">${p}</button>`).join('');
+ const p=ps[pick]||'',q=o[pick]||['',''];
+ $('square').innerHTML=[...S].map(c=>`<b class="${p.includes(c)?'in':''} ${q[0].includes(c)?'to':''}">${c}</b>`).join('');
+ $('prule').textContent=!p?'Type a message to see how its pairs move.':`${p} becomes ${q[0]}. `+(q[1]==='row'?`They share a row, so each moves one step ${pback?'left':'right'}.`:q[1]==='col'?`They share a column, so each moves one step ${pback?'up':'down'}.`:'They form a box, so each takes the corner across from it in its own row.')}
+$('pkey').oninput=$('pmsg').oninput=pdraw;
+$('penc').onclick=()=>{pback=false;pdraw()};$('pdec').onclick=()=>{pback=true;pdraw()};
+$('pairs').onclick=e=>{const b=e.target.closest('button');if(!b)return;pick=+b.dataset.i;pdraw();$('pairs').children[pick].focus()};
+// pigpen
+function pen(i){let d='',dot='';
+ if(i<18){const k=i%9,r=k/3|0,c=k%3;if(r>0)d+='M4 4H36';if(r<2)d+='M4 36H36';if(c>0)d+='M4 4V36';if(c<2)d+='M36 4V36';if(i>8)dot='<circle cx="20" cy="20" r="3.5"/>'}
+ else{const k=(i-18)%4;d=['M4 6L20 34L36 6','M6 4L34 20L6 36','M34 4L6 20L34 36','M4 34L20 6L36 34'][k];if(i>21){const p=[[20,13],[13,20],[27,20],[20,27]][k];dot=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5"/>`}}
+ return `<svg class="pg" viewBox="0 0 40 40" aria-hidden="true"><path d="${d}"/>${dot}</svg>`}
+function gdraw(){$('glyphs').innerHTML=[...$('gmsg').value.toUpperCase()].map(c=>{const i=A.indexOf(c);return i>=0?`<span>${pen(i)}<em>${c}</em></span>`:/\s/.test(c)?'<span class="sp"></span>':''}).join('')}
+$('gkeys').innerHTML=[...A].map((c,i)=>`<button data-c="${c}" aria-label="${c}">${pen(i)}<em>${c}</em></button>`).join('');
+$('gmsg').oninput=gdraw;
+const gset=v=>{$('gmsg').value=v.slice(0,160);gdraw()};
+$('gkeys').onclick=e=>{const b=e.target.closest('button');if(b)gset($('gmsg').value+b.dataset.c)};
+$('gspace').onclick=()=>gset($('gmsg').value+' ');$('gback').onclick=()=>gset($('gmsg').value.slice(0,-1));$('gclear').onclick=()=>gset('');
+$('gshow').onclick=()=>{const off=$('glyphs').classList.toggle('off');$('gshow').setAttribute('aria-pressed',!off)};
+// enigma I, reflector B
+const WH={I:['EKMFLGDQVZNTOWYHXUSPAIBRCJ','Q'],II:['AJDKSIRUXBLHWTMCQGZNPYFVOE','E'],III:['BDFHJLCPRTXVZNYEIWGAKMUSQO','V'],IV:['ESOVPZJAYQUIRHXLNFTGKDCMWB','J'],V:['VZBRGITYUPSDNHLXAWMJQOFECK','Z']},UKW='YRUHQSLDPXNGOKMIEBFZCWVJAT';
+let rot=[0,0,0],used=['I','II','III'];
+function plugs(t){const m={},bad=[];let n=0;for(const w of t.toUpperCase().split(/[^A-Z]+/).filter(Boolean)){if(w.length!==2||w[0]===w[1]||m[w[0]]||m[w[1]]){bad.push(w);continue}m[w[0]]=w[1];m[w[1]]=w[0];n++}return{m,bad,n}}
+function enigma(t,names,start,m){
+ const R=names.map(n=>WH[n]),p=[...start];let out='',path=[];
+ const go=(x,i,back)=>{const y=mod(x+p[i]);return mod((back?R[i][0].indexOf(A[y]):A.indexOf(R[i][0][y]))-p[i])};
+ for(const c of clean(t)){
+  const mid=A[p[1]]===R[1][1],right=A[p[2]]===R[2][1];
+  if(mid)p[0]=mod(p[0]+1);if(mid||right)p[1]=mod(p[1]+1);p[2]=mod(p[2]+1);
+  const s=m[c]||c;let x=A.indexOf(s);path=[['Key',c],['Plugboard',s]];
+  for(const i of [2,1,0]){x=go(x,i);path.push(['Rotor '+names[i],A[x]])}
+  x=A.indexOf(UKW[x]);path.push(['Reflector',A[x]]);
+  for(const i of [0,1,2]){x=go(x,i,true);path.push(['Rotor '+names[i],A[x]])}
+  const o=m[A[x]]||A[x];path.push(['Lamp',o]);out+=o}
+ return{out,p,path}}
+const five=t=>t.replace(/(.{5})(?=.)/g,'$1 ');
+function edraw(){
+ used=[0,1,2].map(i=>$('w'+i).value);const {m,bad,n}=plugs($('plug').value),r=enigma($('emsg').value,used,rot,m);
+ rot.forEach((v,i)=>$('q'+i).textContent=A[v]);
+ $('plugn').textContent=bad.length?`Ignored: ${bad.join(', ')}. Use pairs of two letters, each letter once.`:`${n} ${n===1?'cable':'cables'} connected.`;
+ $('eout').textContent=five(r.out);$('enow').textContent=`Rotors now show ${r.p.map(i=>A[i]).join(' ')}.`;
+ const l=r.out.slice(-1);[...$('keys').querySelectorAll('button')].forEach(b=>b.className=b.dataset.c===l?'lamp':'');
+ $('trace').innerHTML=(r.path.length?r.path:['Key','Plugboard',...[2,1,0].map(i=>'Rotor '+used[i]),'Reflector',...used.map(u=>'Rotor '+u),'Lamp'].map(n=>[n,'–'])).map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('')}
+$('keys').innerHTML=['QWERTZUIO','ASDFGHJK','PYXCVBNML'].map(r=>`<div>${[...r].map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div>`).join('');
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b){$('emsg').value+=b.dataset.c;edraw()}};
+$('emsg').oninput=$('plug').oninput=edraw;
+[0,1,2].forEach(i=>{$('w'+i).onchange=e=>{const j=used.findIndex((u,k)=>k!==i&&u===e.target.value);if(j>=0)$('w'+j).value=used[i];edraw()};
+ $('u'+i).onclick=()=>{rot[i]=mod(rot[i]-1);edraw()};$('d'+i).onclick=()=>{rot[i]=mod(rot[i]+1);edraw()}});
+$('eback').onclick=()=>{$('emsg').value=$('eout').textContent;edraw()};$('eclr').onclick=()=>{$('emsg').value='';edraw()};
+rdraw();pdraw();gdraw();edraw();
+// pages
+const links=[...document.querySelectorAll('nav a')],names=links.map(a=>a.hash.slice(1));
+const shut=()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')};
+function show(){const h=location.hash.slice(1),k=Math.max(0,names.indexOf(h));
+ document.querySelectorAll('article').forEach(a=>a.hidden=a.dataset.page!==names[k]);
+ links.forEach((a,i)=>i===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ const n=(k+1)%names.length;$('next').href='#'+names[n];$('next').textContent='Next: '+links[n].textContent;shut();scrollTo(0,0)}
+addEventListener('hashchange',show);links.forEach(a=>a.addEventListener('click',shut));
+$('menu').onclick=()=>$('menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'));
+show();
+}</script></body></html>
