@@ -14,7 +14,7 @@ CipherLab shows how each cipher works while you use it. Turn the wheel, watch le
 - **Automatic Vigenère solver** that recovers the keyword from the coded text alone
 - **Caesar codebreaker** that ranks all 26 shifts against English letter frequencies
 - **Live brute-force search** through up to 78,074,896 four-character codes, without freezing the page
-- **Responsive and accessible touches**: works on phones, supports the keyboard, and respects reduced-motion settings
+- **Responsive layout** that works on phones and respects reduced-motion settings
 - **No frameworks and no build step**: plain HTML, CSS and JavaScript in one file
 
 | Enigma | Playfair |
@@ -46,9 +46,12 @@ CipherLab shows how each cipher works while you use it. Turn the wheel, watch le
 
 **Code lock.** Four nested counters check each combination in order. The work runs in slices of about 12 milliseconds per frame, which keeps the page responsive during the search.
 
-## Accuracy
+## Accuracy and limits
 
-The Playfair, rail fence and Enigma ciphers were checked against well-known published examples. With rotors I, II and III, all set to A and no plugboard, typing `AAAAA` on the Enigma gives `BDZGO`.
+- The Playfair, rail fence and Enigma ciphers were checked by hand in the browser against well-known published examples. For instance, with rotors I, II and III set to A and no plugboard, typing `AAAAA` on the Enigma gives `BDZGO`. There is no automated test suite yet.
+- The Enigma's ring settings are fixed at A.
+- The solvers assume English text and can be wrong on short messages.
+- These are historical ciphers, included for learning. None of them is safe for real secrets.
 
 ## Run it locally
 
@@ -60,7 +63,7 @@ Then open `cipher-lab.html` in a browser. There is nothing to install.
 
 ## Where it started
 
-The project grew from three short Python scripts, which are still in the repo:
+CipherLab is built from scratch. It began with three Python scripts I wrote by hand, which are still in the repo:
 
 - `Caesar Cipher.py` shifts a sentence by a chosen amount
 - `All Combinations of Numeric 4 Pin.py` prints all 10,000 four-digit codes
@@ -71,5 +74,3 @@ The Code lock page searches in the same order as those scripts.
 ## Built with
 
 HTML, CSS, JavaScript, SVG and Python. Fonts are Bodoni Moda and Jost, from Google Fonts.
-
-These ciphers are for learning and are not safe for real secrets.
